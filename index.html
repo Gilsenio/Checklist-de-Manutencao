@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checklist de Manutenção SESIS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #2d3748; }
+
+    header {
+      background: linear-gradient(135deg, #1a365d, #2b6cb0);
+      color: white;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+    .header-meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .header-meta label { font-size: 0.85rem; opacity: 0.9; }
+    .header-meta input {
+      padding: 6px 10px; border-radius: 6px; border: none;
+      font-size: 0.85rem; background: rgba(255,255,255,0.2);
+      color: white; outline: none; width: 160px;
+    }
+    .header-meta input::placeholder { color: rgba(255,255,255,0.6); }
+
+    .progress-bar-wrap {
+      background: #e2e8f0; border-radius: 0;
+      height: 8px; width: 100%;
+    }
+    .progress-bar {
+      height: 8px; background: linear-gradient(90deg, #38a169, #68d391);
+      border-radius: 0; transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    .container { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+
+    .summary-bar {
+      background: white; border-radius: 12px; padding: 16px 24px;
+      display: flex; gap: 24px; align-items: center; flex-wrap: wrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07); margin-bottom: 28px;
+    }
+    .summary-item { text-align: center; }
+    .summary-item .num { font-size: 1.6rem; font-weight: 700; }
+    .summary-item .lbl { font-size: 0.75rem; color: #718096; text-transform: uppercase; letter-spacing: 0.05em; }
+    .num.total { color: #2b6cb0; }
+    .num.done { color: #38a169; }
+    .num.pending { color: #e53e3e; }
+    .summary-divider { width: 1px; height: 40px; background: #e2e8f0; }
+
+    .section {
+      background: white; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      margin-bottom: 20px; overflow: hidden;
+    }
+    .section-header {
+      padding: 14px 20px; display: flex; align-items: center;
+      gap: 10px; cursor: pointer; user-select: none;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f7fafc;
+    }
+    .section-header:hover { background: #edf2f7; }
+    .section-icon { font-size: 1.2rem; }
+    .section-title { font-weight: 700; font-size: 1rem; flex: 1; }
+    .section-badge {
+      font-size: 0.75rem; background: #e2e8f0; color: #4a5568;
+      padding: 2px 10px; border-radius: 20px; font-weight: 600;
+    }
+    .section-badge.complete { background: #c6f6d5; color: #276749; }
+    .chevron { font-size: 0.8rem; color: #a0aec0; transition: transform 0.2s; }
+    .chevron.open { transform: rotate(180deg); }
+
+    .section-body { padding: 8px 0; }
+    .section-body.hidden { display: none; }
+
+    .item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 10px 20px; transition: background 0.15s;
+      border-bottom: 1px solid #f7fafc;
+    }
+    .item:last-child { border-bottom: none; }
+    .item:hover { background: #f7fafc; }
+    .item input[type="checkbox"] { margin-top: 3px; width: 17px; height: 17px; cursor: pointer; accent-color: #2b6cb0; flex-shrink: 0; }
+    .item-label { flex: 1; font-size: 0.92rem; line-height: 1.5; }
+    .item-label.checked { text-decoration: line-through; color: #a0aec0; }
+
+    .item-input {
+      margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .item-input input[type="text"] {
+      border: 1px solid #e2e8f0; border-radius: 6px;
+      padding: 4px 10px; font-size: 0.82rem; color: #2d3748;
+      outline: none; width: 140px; background: #f7fafc;
+    }
+    .item-input input[type="text"]:focus { border-color: #2b6cb0; background: white; }
+    .item-input span { font-size: 0.8rem; color: #718096; }
+
+    .radio-group { display: flex; gap: 12px; margin-top: 6px; }
+    .radio-group label { font-size: 0.82rem; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .radio-group input { accent-color: #2b6cb0; }
+
+    .table-wrap { padding: 0 20px 12px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th { background: #edf2f7; padding: 8px 12px; text-align: left; font-weight: 600; color: #4a5568; }
+    td { padding: 8px 12px; border-bottom: 1px solid #f0f4f8; }
+    td select {
+      border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px;
+      font-size: 0.82rem; background: #f7fafc; cursor: pointer; outline: none;
+      accent-color: #2b6cb0;
+    }
+    td select.ok { color: #276749; background: #f0fff4; border-color: #9ae6b4; }
+    td select.nok { color: #c53030; background: #fff5f5; border-color: #feb2b2; }
+    td select.na { color: #744210; background: #fffff0; border-color: #faf089; }
+
+    .notes-wrap { padding: 0 20px 16px; }
+    .notes-wrap textarea {
+      width: 100%; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 10px; font-size: 0.85rem; color: #2d3748; resize: vertical;
+      min-height: 70px; font-family: inherit; background: #f7fafc; outline: none;
+    }
+    .notes-wrap textarea:focus { border-color: #2b6cb0; background: white; }
+    .notes-wrap label { font-size: 0.8rem; color: #718096; display: block; margin-bottom: 6px; }
+
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; justify-content: flex-end; }
+    .btn {
+      padding: 10px 22px; border-radius: 8px; border: none;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-primary { background: #2b6cb0; color: white; }
+    .btn-primary:hover { background: #2c5282; }
+    .btn-danger { background: #e53e3e; color: white; }
+    .btn-danger:hover { background: #c53030; }
+    .btn-secondary { background: #e2e8f0; color: #2d3748; }
+    .btn-secondary:hover { background: #cbd5e0; }
+
+    @media print {
+      body { background: white; }
+      .btn-row, .progress-bar-wrap { display: none; }
+      .section { box-shadow: none; border: 1px solid #e2e8f0; }
+      .section-body.hidden { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🖥️ Checklist de Manutenção — SESIS</h1>
+    <p>Preencha os campos abaixo e marque cada item verificado</p>
+  </div>
+  <div class="header-meta">
+    <div>
+      <label>📅 Data</label><br>
+      <input type="date" id="dataVisita">
+    </div>
+    <div>
+      <label>👤 Técnico</label><br>
+      <input type="text" id="tecnico" placeholder="Nome do técnico">
+    </div>
+  </div>
+</header>
+<div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+<div class="container">
+
+  <div class="summary-bar">
+    <div class="summary-item"><div class="num total" id="numTotal">0</div><div class="lbl">Total</div></div>
+    <div class="summary-divider"></div>
+    <div class="summary-item"><div class="num done" id="numDone">0</div><div class="lbl">Concluídos</div></div>
+    <div class="summary-divider"></div>
+    <div class="summary-item"><div class="num pending" id="numPending">0</div><div class="lbl">Pendentes</div></div>
+    <div class="summary-divider"></div>
+    <div class="summary-item"><div class="num total" id="numPct">0%</div><div class="lbl">Progresso</div></div>
+  </div>
+
+  <!-- SECÇÃO 1: LICENÇAS -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">📋</span>
+      <span class="section-title">1. Licenças Ativas</span>
+      <span class="section-badge" id="badge-lic">0/5</span>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="section-body" id="body-lic">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Software</th><th>Estado</th><th>Observação</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Windows</td>
+              <td><select onchange="updateSelectStyle(this); updateProgress()" data-lic>
+                <option value="">— Selecionar —</option>
+                <option value="ok">✅ Ativa</option>
+                <option value="nok">❌ Problema</option>
+                <option value="na">⚠️ N/A</option>
+              </select></td>
+              <td><input type="text" placeholder="Notas..." style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:4px 8px;font-size:0.82rem;background:#f7fafc;outline:none;"></td>
+            </tr>
+            <tr>
+              <td>Office</td>
+              <td><select onchange="updateSelectStyle(this); updateProgress()" data-lic>
+                <option value="">— Selecionar —</option>
+                <option value="ok">✅ Ativa</option>
+                <option value="nok">❌ Problema</option>
+                <option value="na">⚠️ N/A</option>
+              </select></td>
+              <td><input type="text" placeholder="Notas..." style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:4px 8px;font-size:0.82rem;background:#f7fafc;outline:none;"></td>
+            </tr>
+            <tr>
+              <td>Antivírus</td>
+              <td><select onchange="updateSelectStyle(this); updateProgress()" data-lic>
+                <option value="">— Selecionar —</option>
+                <option value="ok">✅ Ativa</option>
+                <option value="nok">❌ Problema</option>
+                <option value="na">⚠️ N/A</option>
+              </select></td>
+              <td><input type="text" placeholder="Notas..." style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:4px 8px;font-size:0.82rem;background:#f7fafc;outline:none;"></td>
+            </tr>
+            <tr>
+              <td>Primavera</td>
+              <td><select onchange="updateSelectStyle(this); updateProgress()" data-lic>
+                <option value="">— Selecionar —</option>
+                <option value="ok">✅ Ativa</option>
+                <option value="nok">❌ Problema</option>
+                <option value="na">⚠️ N/A</option>
+              </select></td>
+              <td><input type="text" placeholder="Notas..." style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:4px 8px;font-size:0.82rem;background:#f7fafc;outline:none;"></td>
+            </tr>
+            <tr>
+              <td>Outros</td>
+              <td><select onchange="updateSelectStyle(this); updateProgress()" data-lic>
+                <option value="">— Selecionar —</option>
+                <option value="ok">✅ Ativa</option>
+                <option value="nok">❌ Problema</option>
+                <option value="na">⚠️ N/A</option>
+              </select></td>
+              <td><input type="text" placeholder="Notas..." style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:4px 8px;font-size:0.82rem;background:#f7fafc;outline:none;"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECÇÃO 2: REDE -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">🌐</span>
+      <span class="section-title">2. Saúde da Rede e Internet</span>
+      <span class="section-badge" id="badge-net">0/3</span>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="section-body" id="body-net">
+      <div class="item">
+        <input type="checkbox" id="chk-net1" onchange="updateProgress()">
+        <div class="item-label" id="lbl-net1">
+          Velocidade de Internet medida
+          <div class="item-input">
+            <span>Download:</span>
+            <input type="text" placeholder="ex: 142 Mbps"> <span>/ 150 Mbps</span>
+            <span style="margin-left:8px">Upload:</span>
+            <input type="text" placeholder="ex: 70 Mbps"> <span>/ 75 Mbps</span>
+          </div>
+        </div>
+      </div>
+      <div class="item">
+        <input type="checkbox" id="chk-net2" onchange="updateProgress()">
+        <div class="item-label" id="lbl-net2">
+          Transferência de ficheiro do servidor
+          <div class="item-input">
+            <span>Tempo:</span>
+            <input type="text" placeholder="ex: 12 segundos"> <span>segundos</span>
+          </div>
+        </div>
+      </div>
+      <div class="item">
+        <input type="checkbox" id="chk-net3" onchange="updateProgress()">
+        <div class="item-label" id="lbl-net3">
+          Wi-Fi cumpre mínimo de conforto?
+          <div class="radio-group">
+            <label><input type="radio" name="wifi" value="sim"> Sim</label>
+            <label><input type="radio" name="wifi" value="nao"> Não</label>
+          </div>
+        </div>
+      </div>
+      <div class="notes-wrap">
+        <label>📝 Notas da rede</label>
+        <textarea placeholder="Observações sobre a rede..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECÇÃO 3: SOFTWARE -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">💾</span>
+      <span class="section-title">3. Software e Sistema</span>
+      <span class="section-badge" id="badge-sw">0/3</span>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="section-body" id="body-sw">
+      <div class="item">
+        <input type="checkbox" id="chk-sw1" onchange="updateProgress()">
+        <div class="item-label" id="lbl-sw1">Todo o software está atualizado?</div>
+      </div>
+      <div class="item">
+        <input type="checkbox" id="chk-sw2" onchange="updateProgress()">
+        <div class="item-label" id="lbl-sw2">O servidor está atualizado?</div>
+      </div>
+      <div class="item">
+        <input type="checkbox" id="chk-sw3" onchange="updateProgress()">
+        <div class="item-label" id="lbl-sw3">
+          O antivírus funciona sem problemas?
+          <div class="item-input">
+            <span>Queixas / bloqueios / consumo excessivo?</span>
+            <input type="text" placeholder="Descrever se houver...">
+          </div>
+        </div>
+      </div>
+      <div class="notes-wrap">
+        <label>📝 Notas de software</label>
+        <textarea placeholder="Observações sobre software..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECÇÃO 4: ARMAZENAMENTO E BACKUP -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">💿</span>
+      <span class="section-title">4. Armazenamento e Backup</span>
+      <span class="section-badge" id="badge-bk">0/2</span>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="section-body" id="body-bk">
+      <div class="item">
+        <input type="checkbox" id="chk-bk1" onchange="updateProgress()">
+        <div class="item-label" id="lbl-bk1">
+          Todos os computadores têm espaço disponível no disco principal?
+          <div class="item-input">
+            <span>Notas:</span>
+            <input type="text" placeholder="ex: PC3 com 85% cheio">
+          </div>
+        </div>
+      </div>
+      <div class="item">
+        <input type="checkbox" id="chk-bk2" onchange="updateProgress()">
+        <div class="item-label" id="lbl-bk2">
+          O backup online do servidor está sincronizado?
+          <div class="radio-group">
+            <label><input type="radio" name="backup" value="sim"> Sim</label>
+            <label><input type="radio" name="backup" value="nao"> Não</label>
+            <label><input type="radio" name="backup" value="parcial"> Parcial</label>
+          </div>
+        </div>
+      </div>
+      <div class="notes-wrap">
+        <label>📝 Notas de armazenamento</label>
+        <textarea placeholder="Observações sobre discos e backups..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECÇÃO 5: PERIFÉRICOS -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">🖨️</span>
+      <span class="section-title">5. Periféricos e Hardware</span>
+      <span class="section-badge" id="badge-hw">0/2</span>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="section-body" id="body-hw">
+      <div class="item">
+        <input type="checkbox" id="chk-hw1" onchange="updateProgress()">
+        <div class="item-label" id="lbl-hw1">
+          Todos os computadores imprimem e digitalizam em todas as impressoras?
+          <div class="item-input">
+            <span>Problemas:</span>
+            <input type="text" placeholder="ex: PC2 não imprime na HP">
+          </div>
+        </div>
+      </div>
+      <div class="item">
+        <input type="checkbox" id="chk-hw2" onchange="updateProgress()">
+        <div class="item-label" id="lbl-hw2">
+          Ratos e teclados funcionam corretamente?
+          <div class="item-input">
+            <span>Problemas:</span>
+            <input type="text" placeholder="ex: Teclado PC1 com tecla Enter presa">
+          </div>
+        </div>
+      </div>
+      <div class="notes-wrap">
+        <label>📝 Notas de hardware</label>
+        <textarea placeholder="Observações sobre periféricos..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECÇÃO 6: COMUNICAÇÃO -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">📡</span>
+      <span class="section-title">6. Comunicação e Acesso</span>
+      <span class="section-badge" id="badge-com">0/2</span>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="section-body" id="body-com">
+      <div class="item">
+        <input type="checkbox" id="chk-com1" onchange="updateProgress()">
+        <div class="item-label" id="lbl-com1">
+          O Teams tem acesso a câmara, microfone e auscultadores?
+          <div class="item-input">
+            <span>Problemas:</span>
+            <input type="text" placeholder="ex: PC4 sem câmara no Teams">
+          </div>
+        </div>
+      </div>
+      <div class="item">
+        <input type="checkbox" id="chk-com2" onchange="updateProgress()">
+        <div class="item-label" id="lbl-com2">
+          Os computadores acedem a sites comuns? (Google, Microsoft, site da empresa)
+          <div class="radio-group">
+            <label><input type="radio" name="sites" value="sim"> Sim</label>
+            <label><input type="radio" name="sites" value="nao"> Não</label>
+            <label><input type="radio" name="sites" value="parcial"> Parcial</label>
+          </div>
+        </div>
+      </div>
+      <div class="notes-wrap">
+        <label>📝 Notas de comunicação</label>
+        <textarea placeholder="Observações sobre comunicação e acesso..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECÇÃO 7: DOMÍNIOS -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">🌍</span>
+      <span class="section-title">7. Domínios Web</span>
+      <span class="section-badge" id="badge-dom">0/2</span>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="section-body" id="body-dom">
+      <div class="item">
+        <input type="checkbox" id="chk-dom1" onchange="updateProgress()">
+        <div class="item-label" id="lbl-dom1">
+          Domínio <strong>sesis.cv</strong> — registo atualizado?
+          <div class="item-input">
+            <span>Expira em:</span>
+            <input type="text" placeholder="ex: 15/08/2025">
+          </div>
+        </div>
+      </div>
+      <div class="item">
+        <input type="checkbox" id="chk-dom2" onchange="updateProgress()">
+        <div class="item-label" id="lbl-dom2">
+          Domínio <strong>sesis.pt</strong> — registo atualizado?
+          <div class="item-input">
+            <span>Expira em:</span>
+            <input type="text" placeholder="ex: 22/11/2025">
+          </div>
+        </div>
+      </div>
+      <div class="notes-wrap">
+        <label>📝 Notas de domínios</label>
+        <textarea placeholder="Observações sobre domínios..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTAS GERAIS -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">📝</span>
+      <span class="section-title">Notas Gerais da Visita</span>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="section-body">
+      <div class="notes-wrap" style="padding-top:12px">
+        <textarea style="min-height:100px" placeholder="Resumo geral, problemas encontrados, ações tomadas, recomendações para próxima visita..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="window.print()">🖨️ Imprimir</button>
+    <button class="btn btn-danger" onclick="resetAll()">🔄 Limpar Tudo</button>
+  </div>
+
+</div>
+
+<script>
+  // Set today's date
+  document.getElementById('dataVisita').valueAsDate = new Date();
+
+  function toggleSection(header) {
+    const body = header.nextElementSibling;
+    const chevron = header.querySelector('.chevron');
+    body.classList.toggle('hidden');
+    chevron.classList.toggle('open');
+  }
+
+  function updateSelectStyle(sel) {
+    sel.className = '';
+    if (sel.value === 'ok') sel.className = 'ok';
+    else if (sel.value === 'nok') sel.className = 'nok';
+    else if (sel.value === 'na') sel.className = 'na';
+  }
+
+  function updateProgress() {
+    const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+    const licSelects = document.querySelectorAll('select[data-lic]');
+
+    let total = checkboxes.length + licSelects.length;
+    let done = 0;
+
+    checkboxes.forEach(cb => {
+      const lbl = document.getElementById(cb.id.replace('chk-', 'lbl-'));
+      if (cb.checked) {
+        done++;
+        if (lbl) lbl.classList.add('checked');
+      } else {
+        if (lbl) lbl.classList.remove('checked');
+      }
+    });
+
+    licSelects.forEach(sel => { if (sel.value !== '') done++; });
+
+    document.getElementById('numTotal').textContent = total;
+    document.getElementById('numDone').textContent = done;
+    document.getElementById('numPending').textContent = total - done;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    document.getElementById('numPct').textContent = pct + '%';
+    document.getElementById('progressBar').style.width = pct + '%';
+
+    // Update section badges
+    updateBadge('badge-lic', licSelects, null);
+    updateBadgeChk('badge-net', ['chk-net1','chk-net2','chk-net3']);
+    updateBadgeChk('badge-sw', ['chk-sw1','chk-sw2','chk-sw3']);
+    updateBadgeChk('badge-bk', ['chk-bk1','chk-bk2']);
+    updateBadgeChk('badge-hw', ['chk-hw1','chk-hw2']);
+    updateBadgeChk('badge-com', ['chk-com1','chk-com2']);
+    updateBadgeChk('badge-dom', ['chk-dom1','chk-dom2']);
+  }
+
+  function updateBadge(badgeId, selects) {
+    const badge = document.getElementById(badgeId);
+    const done = Array.from(selects).filter(s => s.value !== '').length;
+    const total = selects.length;
+    badge.textContent = done + '/' + total;
+    badge.className = 'section-badge' + (done === total ? ' complete' : '');
+  }
+
+  function updateBadgeChk(badgeId, ids) {
+    const badge = document.getElementById(badgeId);
+    const done = ids.filter(id => document.getElementById(id)?.checked).length;
+    badge.textContent = done + '/' + ids.length;
+    badge.className = 'section-badge' + (done === ids.length ? ' complete' : '');
+  }
+
+  function resetAll() {
+    if (!confirm('Tem a certeza que quer limpar toda a checklist?')) return;
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    document.querySelectorAll('select[data-lic]').forEach(sel => { sel.value = ''; sel.className = ''; });
+    document.querySelectorAll('input[type="text"]').forEach(inp => inp.value = '');
+    document.querySelectorAll('textarea').forEach(ta => ta.value = '');
+    document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+    document.getElementById('tecnico').value = '';
+    document.getElementById('dataVisita').valueAsDate = new Date();
+    document.querySelectorAll('.item-label').forEach(l => l.classList.remove('checked'));
+    updateProgress();
+  }
+
+  // Init
+  updateProgress();
+</script>
+</body>
+</html>
