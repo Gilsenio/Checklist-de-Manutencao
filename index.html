@@ -127,6 +127,17 @@
     .notes-wrap textarea:focus { border-color: #2b6cb0; background: white; }
     .notes-wrap label { font-size: 0.8rem; color: #718096; display: block; margin-bottom: 6px; }
 
+    /* Div para impressão que substitui textarea */
+    .print-content {
+      display: none;
+      width: 100%; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 10px; font-size: 0.85rem; color: #2d3748;
+      font-family: inherit; background: #f7fafc;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      line-height: 1.5;
+    }
+
     .btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; justify-content: flex-end; }
     .btn {
       padding: 10px 22px; border-radius: 8px; border: none;
@@ -142,8 +153,47 @@
     @media print {
       body { background: white; }
       .btn-row, .progress-bar-wrap { display: none; }
-      .section { box-shadow: none; border: 1px solid #e2e8f0; }
+      .section { 
+        box-shadow: none; 
+        border: 1px solid #e2e8f0; 
+        page-break-inside: avoid;
+        margin-bottom: 15px;
+      }
       .section-body.hidden { display: block !important; }
+      .section-header { cursor: default; }
+      .section-header:hover { background: #f7fafc; }
+      
+      /* Esconder textareas e mostrar divs com conteúdo */
+      .notes-wrap textarea { display: none !important; }
+      .print-content { 
+        display: block !important; 
+        page-break-inside: auto;
+        border: 1px solid #cbd5e0;
+        background: white;
+      }
+      
+      /* Evitar quebra de página dentro de itens */
+      .item { page-break-inside: avoid; }
+      .notes-wrap { page-break-inside: avoid; }
+      
+      /* Ajustes de espaçamento para impressão */
+      .container { padding: 10px; }
+      .summary-bar { page-break-after: avoid; margin-bottom: 15px; }
+      
+      /* Garantir que inputs de texto mostrem valores */
+      input[type="text"] {
+        border: none;
+        border-bottom: 1px solid #cbd5e0;
+        background: white;
+        padding: 2px 4px;
+      }
+      
+      header { 
+        background: #2b6cb0 !important; 
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        page-break-after: avoid;
+      }
     }
   </style>
 </head>
@@ -285,13 +335,14 @@
           Wi-Fi cumpre mínimo de conforto?
           <div class="radio-group">
             <label><input type="radio" name="wifi" value="sim"> Sim</label>
-            <label><input type="radio" name="wifi" value="nao"> Não</label>
+            <label><input type="radio" name="nao" value="nao"> Não</label>
           </div>
         </div>
       </div>
       <div class="notes-wrap">
         <label>📝 Notas da rede</label>
-        <textarea placeholder="Observações sobre a rede..."></textarea>
+        <textarea class="notes-textarea" placeholder="Observações sobre a rede..."></textarea>
+        <div class="print-content"></div>
       </div>
     </div>
   </div>
@@ -325,7 +376,8 @@
       </div>
       <div class="notes-wrap">
         <label>📝 Notas de software</label>
-        <textarea placeholder="Observações sobre software..."></textarea>
+        <textarea class="notes-textarea" placeholder="Observações sobre software..."></textarea>
+        <div class="print-content"></div>
       </div>
     </div>
   </div>
@@ -362,7 +414,8 @@
       </div>
       <div class="notes-wrap">
         <label>📝 Notas de armazenamento</label>
-        <textarea placeholder="Observações sobre discos e backups..."></textarea>
+        <textarea class="notes-textarea" placeholder="Observações sobre discos e backups..."></textarea>
+        <div class="print-content"></div>
       </div>
     </div>
   </div>
@@ -398,7 +451,8 @@
       </div>
       <div class="notes-wrap">
         <label>📝 Notas de hardware</label>
-        <textarea placeholder="Observações sobre periféricos..."></textarea>
+        <textarea class="notes-textarea" placeholder="Observações sobre periféricos..."></textarea>
+        <div class="print-content"></div>
       </div>
     </div>
   </div>
@@ -435,7 +489,8 @@
       </div>
       <div class="notes-wrap">
         <label>📝 Notas de comunicação</label>
-        <textarea placeholder="Observações sobre comunicação e acesso..."></textarea>
+        <textarea class="notes-textarea" placeholder="Observações sobre comunicação e acesso..."></textarea>
+        <div class="print-content"></div>
       </div>
     </div>
   </div>
@@ -471,7 +526,8 @@
       </div>
       <div class="notes-wrap">
         <label>📝 Notas de domínios</label>
-        <textarea placeholder="Observações sobre domínios..."></textarea>
+        <textarea class="notes-textarea" placeholder="Observações sobre domínios..."></textarea>
+        <div class="print-content"></div>
       </div>
     </div>
   </div>
@@ -485,13 +541,14 @@
     </div>
     <div class="section-body">
       <div class="notes-wrap" style="padding-top:12px">
-        <textarea style="min-height:100px" placeholder="Resumo geral, problemas encontrados, ações tomadas, recomendações para próxima visita..."></textarea>
+        <textarea class="notes-textarea" style="min-height:100px" placeholder="Resumo geral, problemas encontrados, ações tomadas, recomendações para próxima visita..."></textarea>
+        <div class="print-content"></div>
       </div>
     </div>
   </div>
 
   <div class="btn-row">
-    <button class="btn btn-secondary" onclick="window.print()">🖨️ Imprimir</button>
+    <button class="btn btn-secondary" onclick="prepareAndPrint()">🖨️ Imprimir</button>
     <button class="btn btn-danger" onclick="resetAll()">🔄 Limpar Tudo</button>
   </div>
 
@@ -564,6 +621,24 @@
     const done = ids.filter(id => document.getElementById(id)?.checked).length;
     badge.textContent = done + '/' + ids.length;
     badge.className = 'section-badge' + (done === ids.length ? ' complete' : '');
+  }
+
+  function prepareAndPrint() {
+    // Copiar conteúdo de todas as textareas para as divs de impressão
+    document.querySelectorAll('.notes-textarea').forEach(textarea => {
+      const printDiv = textarea.nextElementSibling;
+      if (printDiv && printDiv.classList.contains('print-content')) {
+        printDiv.textContent = textarea.value || '(Sem notas)';
+      }
+    });
+    
+    // Expandir todas as seções antes de imprimir
+    document.querySelectorAll('.section-body.hidden').forEach(body => {
+      body.classList.remove('hidden');
+    });
+    
+    // Imprimir
+    window.print();
   }
 
   function resetAll() {
